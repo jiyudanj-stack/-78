@@ -29,6 +29,12 @@ local UpgradeCosts = {
 }
 
 --==================================================
+-- 队伍人数统计
+--==================================================
+local SquadCount = 0
+local SquadMembers = {}
+
+--==================================================
 -- 星级系统
 --==================================================
 
@@ -36,8 +42,8 @@ local StarLevel = 1
 
 local StarMultipliers = {
 [1] = 1,
-[2] = 1.5,
-[3] = 2
+[2] = 3,
+[3] = 6
 }
 
 local StarButtons = {}
@@ -49,19 +55,19 @@ end
 local function GetScaledArgs(unit)
 local args = {}
 
-for key,value in pairs(unit.Args or {}) do  
-    args[key] = value  
-end  
+for key,value in pairs(unit.Args or {}) do
+    args[key] = value
+end
 
-local multiplier = StarMultipliers[StarLevel]  
+local multiplier = StarMultipliers[StarLevel]
 
-if args.Health ~= nil then  
-    args.Health = args.Health * multiplier  
-end  
+if args.Health ~= nil then
+    args.Health = args.Health * multiplier
+end
 
-if args.Damage ~= nil then  
-    args.Damage = args.Damage * multiplier  
-end  
+if args.Damage ~= nil then
+    args.Damage = args.Damage * multiplier
+end
 
 return args
 
@@ -72,19 +78,19 @@ for i,button in ipairs(StarButtons) do
 button.AutoButtonColor = not Running
 button.Active = not Running
 
-if i == StarLevel then  
-        button.BackgroundTransparency = 0  
-        button.BorderSizePixel = 2  
-    else  
-        button.BackgroundTransparency = 0.45  
-        button.BorderSizePixel = 0  
-    end  
+if i == StarLevel then
+        button.BackgroundTransparency = 0
+        button.BorderSizePixel = 2
+    else
+        button.BackgroundTransparency = 0.45
+        button.BorderSizePixel = 0
+    end
 
-    if Running then  
-        button.TextTransparency = 0.35  
-    else  
-        button.TextTransparency = 0  
-    end  
+    if Running then
+        button.TextTransparency = 0.35
+    else
+        button.TextTransparency = 0
+    end
 end
 
 end
@@ -118,46 +124,64 @@ local Units = {
 {Name="魔法生成器",ID=24,Rank="B",Amount=4,Price=1600,Cooldown=50,Image=101930259026845,Category="普通",Args={Health=300,Damage=20}},
 {Name="爱国者弹头",ID=108,Rank="B",Amount=8,Price=15000,Cooldown=300,Image=71963794967775,Category="普通",Args={Health=4000,Damage=100}},
 
--- 僵尸  
-{Name="保持微笑",ID=144,Rank="A",Amount=2,Price=1000,Cooldown=35,Image=134391460910247,Category="僵尸",Args={Health=600}},  
-{Name="披萨",ID=136,Rank="A",Amount=2,Price=500,Cooldown=50,Image=76810868926793,Category="僵尸",Args={Health=400,Damage=50}},  
-{Name="保护僵尸",ID=135,Rank="A",Amount=2,Price=900,Cooldown=70,Image=117471233334728,Category="僵尸",Args={Health=300,Damage=20}},  
+-- 僵尸
+{Name="保持微笑",ID=144,Rank="A",Amount=2,Price=1000,Cooldown=35,Image=134391460910247,Category="僵尸",Args={Health=600}},
+{Name="披萨",ID=136,Rank="A",Amount=2,Price=500,Cooldown=50,Image=76810868926793,Category="僵尸",Args={Health=400,Damage=50}},
+{Name="保护僵尸",ID=135,Rank="A",Amount=2,Price=900,Cooldown=70,Image=117471233334728,Category="僵尸",Args={Health=300,Damage=20}},
+{Name="双毒剑",ID=130,Rank="B",Amount=4,Price=300,Cooldown=16,Image=137473628664504,Category="僵尸",Args={Health=100,Damage=60}},
+{Name="软骨",ID=131,Rank="B",Amount=4,Price=600,Cooldown=15,Image=139690196499289,Category="僵尸",Args={Health=200,Damage=20}},
+{Name="查迪",ID=132,Rank="B",Amount=4,Price=450,Cooldown=32,Image=78231041706891,Category="僵尸",Args={Health=150,Damage=0}},
+{Name="鱼伙伴",ID=135,Rank="B",Amount=10,Price=900,Cooldown=30,Image=72390765352885,Category="僵尸",Args={Health=300,Damage=20}},
+{Name="送货伙伴",ID=136,Rank="B",Amount=4,Price=1200,Cooldown=60,Image=122013823024945,Category="僵尸",Args={Health=400,Damage=50}},
+{Name="骑自行车的人",ID=138,Rank="B",Amount=4,Price=1000,Cooldown=37,Image=126505147221066,Category="僵尸",Args={Health=150,Damage=25}},
+{Name="恐怖",ID=139,Rank="B",Amount=4,Price=1000,Cooldown=3,Image=103037773753471,Category="僵尸",Args={Health=60,Damage=10}},
+{Name="被困住",ID=142,Rank="B",Amount=4,Price=1200,Cooldown=25,Image=118316574317495,Category="僵尸",Args={Health=100,Damage=30}},
+{Name="嫁接",ID=144,Rank="B",Amount=4,Price=300,Cooldown=13,Image=125219292542460,Category="僵尸",Args={Health=100,Damage=30}},
+{Name="树枝状",ID=145,Rank="B",Amount=4,Price=600,Cooldown=25,Image=139652900337511,Category="僵尸",Args={Health=200,Damage=30}},
+{Name="埃德蒙",ID=148,Rank="B",Amount=4,Price=6000,Cooldown=180,Image=91204855646428,Category="僵尸",Args={Health=2000,Damage=120}},
+{Name="士官",ID=137,Rank="B",Amount=5,Price=10000,Cooldown=800,Image=120579122629718,Category="僵尸",Args={Health=5000,Damage=40}},
+{Name="Gamek1D",ID=143,Rank="B",Amount=5,Price=8000,Cooldown=900,Image=100259324607587,Category="僵尸",Args={Health=4000,Damage=100}},
+{Name="死亡者",ID=999,Rank="B",Amount=1,Price=70000,Cooldown=math.huge,Image=134478473605813,Category="僵尸",KickOnSpawn=true,Args={Health=1,Damage=0}},
 
--- 天使  
-{Name="诺曼",ID=104,Rank="B",Amount=2,Price=2000,Cooldown=15,Image=76163313488934,Category="天使",Args={Health=650,Damage=80}},  
-{Name="审判",ID=115,Rank="B",Amount=6,Price=2000,Cooldown=50,Image=76008989733506,Category="天使",Args={Health=300,Damage=60}},  
-{Name="克罗诺斯",ID=122,Rank="B",Amount=5,Price=22500,Cooldown=600,Image=125817598848664,Category="天使",Args={Health=3000,Damage=50}},  
+-- 天使
+{Name="诺曼",ID=104,Rank="B",Amount=2,Price=2000,Cooldown=15,Image=76163313488934,Category="天使",Args={Health=650,Damage=80}},
+{Name="审判",ID=115,Rank="B",Amount=6,Price=2000,Cooldown=50,Image=76008989733506,Category="天使",Args={Health=300,Damage=60}},
+{Name="克罗诺斯",ID=122,Rank="B",Amount=5,Price=22500,Cooldown=600,Image=125817598848664,Category="天使",Args={Health=3000,Damage=50}},
 {Name="Pwnsalot",ID=101,Rank="B",Amount=5,Price=1200,Cooldown=15,Image=100746586925732,Category="天使",Args={Health=80,Damage=100}},
-{Name="斯温伯恩",ID=141,Rank="A",Amount=2,Price=300,Cooldown=15,Image=95131874018607,Category="天使",Args={Health=168}},  
-{Name="维京人",ID=104,Rank="A",Amount=4,Price=2000,Cooldown=15,Image=132758376686081,Category="天使",Args={Health=200,Damage=50}},  
+{Name="斯温伯恩",ID=141,Rank="A",Amount=2,Price=300,Cooldown=15,Image=95131874018607,Category="天使",Args={Health=168}},
+{Name="维京人",ID=104,Rank="A",Amount=4,Price=2000,Cooldown=15,Image=132758376686081,Category="天使",Args={Health=200,Damage=50}},
+{Name="双幽灵行者",ID=134,Rank="B",Amount=4,Price=300,Cooldown=32,Image=106644788903002,Category="天使",Args={Health=50,Damage=111}},
+{Name="阿尔杰农",ID=141,Rank="B",Amount=4,Price=333,Cooldown=28,Image=70483559714743,Category="天使",Args={Health=111,Damage=111}},
 
--- 死亡  
-{Name="McBlast",ID=116,Rank="B",Amount=4,Price=300,Cooldown=30,Image=83665706736688,Category="死亡",Args={Health=60,Damage=20}},  
-{Name="粉碎机",ID=121,Rank="B",Amount=4,Price=8000,Cooldown=800,Image=132780898159572,Category="死亡",Args={Health=4000,Damage=1000}},  
-{Name="极限",ID=72,Rank="B",Amount=4,Price=20000,Cooldown=500,Image=90530027731674,Category="死亡",Args={Health=3000,Damage=40}},  
-{Name="巨魔袭击",ID=105,Rank="B",Amount=4,Price=200,Cooldown=25,Image=119281801828499,Category="死亡",Args={Health=40,Damage=60}},  
-{Name="束缚状态",ID=69,Rank="B",Amount=4,Price=1200,Cooldown=20,Image=90355776344408,Category="死亡",Args={Health=40,Damage=100}},  
-{Name="双黑暗之心",ID=54,Rank="B",Amount=10,Price=300,Cooldown=10,Image=90816086906198,Category="死亡",Args={Health=50,Damage=20}},  
-{Name="贝蒂",ID=56,Rank="B",Amount=10,Price=300,Cooldown=15,Image=112152174802483,Category="死亡",Args={Health=60,Damage=30}},  
-{Name="血角",ID=65,Rank="B",Amount=10,Price=800,Cooldown=20,Image=73907201693668,Category="死亡",Args={Health=200,Damage=30}},  
-{Name="原子",ID=118,Rank="B",Amount=10,Price=500,Cooldown=20,Image=72643510567320,Category="死亡",Args={Health=50}},  
-{Name="顶级",ID=94,Rank="B",Amount=10,Price=1000,Cooldown=25,Image=103544184383951,Category="死亡",Args={Health=50,Damage=10}},  
-{Name="闪耀",ID=92,Rank="B",Amount=2,Price=400,Cooldown=20,Image=78409354291455,Category="死亡",Args={Health=40,Damage=10}},  
-{Name="弹头",ID=70,Rank="B",Amount=4,Price=1000,Cooldown=100,Image=98839631179168,Category="死亡",Args={Health=400,Damage=100}},  
-{Name="边缘之主",ID=91,Rank="B",Amount=4,Price=300,Cooldown=5,Image=76479036833202,Category="死亡",Args={Health=120,Damage=65}},  
+-- 死亡
+{Name="McBlast",ID=116,Rank="B",Amount=4,Price=300,Cooldown=30,Image=83665706736688,Category="死亡",Args={Health=60,Damage=20}},
+{Name="粉碎机",ID=121,Rank="B",Amount=4,Price=8000,Cooldown=800,Image=132780898159572,Category="死亡",Args={Health=4000,Damage=1000}},
+{Name="极限",ID=72,Rank="B",Amount=4,Price=20000,Cooldown=500,Image=90530027731674,Category="死亡",Args={Health=3000,Damage=40}},
+{Name="巨魔袭击",ID=105,Rank="B",Amount=4,Price=200,Cooldown=25,Image=119281801828499,Category="死亡",Args={Health=40,Damage=60}},
+{Name="束缚状态",ID=69,Rank="B",Amount=4,Price=1200,Cooldown=20,Image=90355776344408,Category="死亡",Args={Health=40,Damage=100}},
+{Name="双黑暗之心",ID=54,Rank="B",Amount=10,Price=300,Cooldown=10,Image=90816086906198,Category="死亡",Args={Health=50,Damage=20}},
+{Name="贝蒂",ID=56,Rank="B",Amount=10,Price=300,Cooldown=15,Image=112152174802483,Category="死亡",Args={Health=60,Damage=30}},
+{Name="血角",ID=65,Rank="B",Amount=10,Price=800,Cooldown=20,Image=73907201693668,Category="死亡",Args={Health=200,Damage=30}},
+{Name="原子",ID=118,Rank="B",Amount=10,Price=500,Cooldown=20,Image=72643510567320,Category="死亡",Args={Health=50}},
+{Name="顶级",ID=94,Rank="B",Amount=10,Price=1000,Cooldown=25,Image=103544184383951,Category="死亡",Args={Health=50,Damage=10}},
+{Name="闪耀",ID=92,Rank="B",Amount=2,Price=400,Cooldown=20,Image=78409354291455,Category="死亡",Args={Health=40,Damage=10}},
+{Name="弹头",ID=70,Rank="B",Amount=4,Price=1000,Cooldown=100,Image=98839631179168,Category="死亡",Args={Health=400,Damage=100}},
+{Name="边缘之主",ID=91,Rank="B",Amount=4,Price=300,Cooldown=5,Image=76479036833202,Category="死亡",Args={Health=120,Damage=65}},
 
--- 地狱  
-{Name="地狱",ID=39,Rank="B",Amount=8,Price=2000,Cooldown=50,Image=113366045982105,Category="地狱",Args={Health=600,Damage=20}},  
-{Name="天才",ID=89,Rank="B",Amount=4,Price=1200,Cooldown=60,Image=139624564209954,Category="地狱",Args={Health=60}},  
-{Name="疯狂化学家",ID=60,Rank="B",Amount=4,Price=3000,Cooldown=100,Image=134686338431581,Category="地狱",Args={Health=200,Damage=75}},  
-{Name="Speeddemon",ID=150,Rank="B",Amount=4,Price=2400,Cooldown=70,Image=73440841269995,Category="地狱",Args={Health=100,Damage=60}},  
-{Name="盾牌战士",ID=29,Rank="B",Amount=4,Price=300,Cooldown=30,Image=87500073270346,Category="地狱",Args={Health=90,Damage=0}},  
-{Name="吉他英雄",ID=35,Rank="B",Amount=4,Price=2000,Cooldown=100,Image=117913123207840,Category="地狱",Args={Health=60}},  
-{Name="地狱火",ID=40,Rank="B",Amount=4,Price=12000,Cooldown=500,Image=95516325060350,Category="地狱",Args={Health=6000,Damage=20}},  
-{Name="雇佣兵",ID=32,Rank="B",Amount=5,Price=300,Cooldown=10,Image=121186955802358,Category="地狱",Args={Health=60,Damage=6}},  
+-- 地狱
+{Name="地狱",ID=39,Rank="B",Amount=8,Price=2000,Cooldown=50,Image=113366045982105,Category="地狱",Args={Health=600,Damage=20}},
+{Name="天才",ID=89,Rank="B",Amount=4,Price=1200,Cooldown=60,Image=139624564209954,Category="地狱",Args={Health=60}},
+{Name="疯狂化学家",ID=60,Rank="B",Amount=4,Price=3000,Cooldown=100,Image=134686338431581,Category="地狱",Args={Health=200,Damage=75}},
+{Name="Speeddemon",ID=150,Rank="B",Amount=4,Price=2400,Cooldown=70,Image=73440841269995,Category="地狱",Args={Health=100,Damage=60}},
+{Name="盾牌战士",ID=29,Rank="B",Amount=4,Price=300,Cooldown=30,Image=87500073270346,Category="地狱",Args={Health=90,Damage=0}},
+{Name="吉他英雄",ID=35,Rank="B",Amount=4,Price=2000,Cooldown=100,Image=117913123207840,Category="地狱",Args={Health=60}},
+{Name="地狱火",ID=40,Rank="B",Amount=4,Price=12000,Cooldown=500,Image=95516325060350,Category="地狱",Args={Health=6000,Damage=20}},
+{Name="雇佣兵",ID=32,Rank="B",Amount=5,Price=300,Cooldown=10,Image=121186955802358,Category="地狱",Args={Health=60,Damage=6}},
 {Name="瓶装",ID=88,Rank="B",Amount=8,Price=600,Cooldown=15,Image=109161080608846,Category="地狱",Args={Health=80,Damage=15}}
 
-}--==================================================
+}
+
+--==================================================
 -- 卡槽数据
 --==================================================
 
@@ -181,6 +205,25 @@ Gui.IgnoreGuiInset = true
 Gui.DisplayOrder = 999999
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 Gui.Parent = Player:WaitForChild("PlayerGui")
+
+-- 右上角队伍人数 UI
+local SquadUI = Instance.new("TextLabel")
+SquadUI.Name = "SquadUI"
+SquadUI.Size = UDim2.new(0, 180, 0, 22)
+SquadUI.Position = UDim2.new(1, -190, 0, 15)
+SquadUI.BackgroundTransparency = 1
+SquadUI.TextColor3 = Color3.fromRGB(0, 255, 100)
+SquadUI.TextStrokeTransparency = 0.3
+SquadUI.TextXAlignment = Enum.TextXAlignment.Right
+SquadUI.Text = "队伍人数：0"
+SquadUI.Font = Enum.Font.GothamBold
+SquadUI.TextSize = 16
+SquadUI.ZIndex = 100000
+SquadUI.Parent = Gui
+
+local function UpdateSquadCount()
+    SquadUI.Text = "队伍人数：" .. SquadCount
+end
 
 local function Corner(obj,radius)
 local c = Instance.new("UICorner")
@@ -254,10 +297,10 @@ local function UpdateMoney()
 MoneyLabel.Text = "资金："..math.floor(Money)
 LevelLabel.Text = "等级："..Level
 
-if Level >= MaxLevel then  
-    UpgradeButton.Text = "等级已满"  
-else  
-    UpgradeButton.Text = "升级："..UpgradeCosts[Level+1]  
+if Level >= MaxLevel then
+    UpgradeButton.Text = "等级已满"
+else
+    UpgradeButton.Text = "升级："..UpgradeCosts[Level+1]
 end
 
 end
@@ -317,32 +360,49 @@ local function UpdateSlots()
 for i,data in ipairs(SlotCards) do
 local unit = Slots[i].Unit
 
-if unit then  
-        data.Icon.Image = "rbxassetid://"..unit.Image  
-        data.Icon.Visible = true  
-        data.NameText.Text = unit.Name  
-        data.NameText.Visible = true  
-        data.PriceText.Text = "$"..GetUnitPrice(unit)  
-        data.PriceText.Visible = true  
+if unit then
+        data.Icon.Image = "rbxassetid://"..unit.Image
+        data.Icon.Visible = true
+        data.NameText.Text = unit.Name
+        data.NameText.Visible = true
+        data.PriceText.Text = "$"..GetUnitPrice(unit)
+        data.PriceText.Visible = true
 
-        local remaining = GetRemaining(unit)  
+        local remaining = GetRemaining(unit)
 
-        if remaining > 0 then  
-            data.CooldownMask.Visible = true  
-            data.CooldownFill.Size = UDim2.new(  
-                1,0,  
-                math.clamp(remaining/unit.Cooldown,0,1),0  
-            )  
-            data.CooldownText.Text = tostring(math.ceil(remaining))  
-        else  
-            data.CooldownMask.Visible = false  
-        end  
-    else  
-        data.Icon.Visible = false  
-        data.NameText.Visible = false  
-        data.PriceText.Visible = false  
-        data.CooldownMask.Visible = false  
-    end  
+        if remaining > 0 then
+            data.CooldownMask.Visible = true
+            
+            -- 蓝色进度条充能逻辑
+            local progress = math.clamp(1 - (remaining / unit.Cooldown), 0, 1)
+            data.CooldownFill.Size = UDim2.new(1, 0, progress, 0)
+            data.CooldownFill.Position = UDim2.new(0, 0, 1 - progress, 0)
+            
+            data.CooldownText.Text = tostring(math.ceil(remaining))
+            data.CooldownText.Visible = true
+        else
+            data.CooldownMask.Visible = false
+        end
+        
+        -- 钱够且运行时，边框亮青色
+        if Running and Money >= GetUnitPrice(unit) then
+            data.Border.Color = Color3.fromRGB(0, 190, 220)
+            data.Border.Thickness = 2
+        else
+            data.Border.Color = Color3.fromRGB(0, 70, 90)
+            data.Border.Thickness = 1
+        end
+        
+    else
+        data.Icon.Image = "rbxassetid://86734651797119"
+        data.Icon.Visible = true
+        data.NameText.Visible = false
+        data.PriceText.Visible = false
+        data.CooldownMask.Visible = false
+        
+        data.Border.Color = Color3.fromRGB(0, 190, 220)
+        data.Border.Thickness = 2
+    end
 end
 
 end
@@ -430,16 +490,16 @@ end)
 UserInputService.InputChanged:Connect(function(input)
 if not Dragging then return end
 
-if input.UserInputType == Enum.UserInputType.MouseMovement  
-or input.UserInputType == Enum.UserInputType.Touch then  
-    local delta = input.Position-DragStart  
+if input.UserInputType == Enum.UserInputType.MouseMovement
+or input.UserInputType == Enum.UserInputType.Touch then
+    local delta = input.Position-DragStart
 
-    Warehouse.Position = UDim2.new(  
-        StartPosition.X.Scale,  
-        StartPosition.X.Offset+delta.X,  
-        StartPosition.Y.Scale,  
-        StartPosition.Y.Offset+delta.Y  
-    )  
+    Warehouse.Position = UDim2.new(
+        StartPosition.X.Scale,
+        StartPosition.X.Offset+delta.X,
+        StartPosition.Y.Scale,
+        StartPosition.Y.Offset+delta.Y
+    )
 end
 
 end)
@@ -451,9 +511,37 @@ Dragging = false
 DragInput = nil
 end
 end)
+--==================================================
+-- 仓库列表
+--==================================================
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Name = "UnitList"
+Scroll.Size = UDim2.new(1,-12,1,-120)
+Scroll.Position = UDim2.new(0,6,0,113)
+Scroll.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 6
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Scroll.CanvasSize = UDim2.new(0,0,0,0)
+Scroll.ZIndex = 121
+Scroll.Parent = Warehouse
+Corner(Scroll,7)
+
+local WarehouseGrid = Instance.new("UIGridLayout")
+WarehouseGrid.CellSize = UDim2.new(0,75,0,75)
+WarehouseGrid.CellPadding = UDim2.new(0,7,0,7)
+WarehouseGrid.SortOrder = Enum.SortOrder.LayoutOrder
+WarehouseGrid.Parent = Scroll
+
+local EmptyLabel = Label(Warehouse,"Empty","没有符合条件的单位",
+UDim2.new(1,-20,0,50),
+UDim2.new(0,10,0,250),140)
+
+EmptyLabel.Visible = false
 
 --==================================================
--- 分类筛选
+-- 分类筛选（必须先声明）
 --==================================================
 
 local Categories = {
@@ -493,35 +581,6 @@ UDim2.new(0.5,-3,1,0),
 UDim2.new(0.5,3,0,0),122)
 
 --==================================================
--- 仓库列表
---==================================================
-
-local Scroll = Instance.new("ScrollingFrame")
-Scroll.Name = "UnitList"
-Scroll.Size = UDim2.new(1,-12,1,-120)
-Scroll.Position = UDim2.new(0,6,0,113)
-Scroll.BackgroundColor3 = Color3.fromRGB(30,30,30)
-Scroll.BorderSizePixel = 0
-Scroll.ScrollBarThickness = 6
-Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-Scroll.CanvasSize = UDim2.new(0,0,0,0)
-Scroll.ZIndex = 121
-Scroll.Parent = Warehouse
-Corner(Scroll,7)
-
-local WarehouseGrid = Instance.new("UIGridLayout")
-WarehouseGrid.CellSize = UDim2.new(0,75,0,75)
-WarehouseGrid.CellPadding = UDim2.new(0,7,0,7)
-WarehouseGrid.SortOrder = Enum.SortOrder.LayoutOrder
-WarehouseGrid.Parent = Scroll
-
-local EmptyLabel = Label(Warehouse,"Empty","没有符合条件的单位",
-UDim2.new(1,-20,0,50),
-UDim2.new(0,10,0,250),140)
-
-EmptyLabel.Visible = false
-
---==================================================
 -- 装备检测
 --==================================================
 
@@ -531,9 +590,7 @@ if slot.Unit == unit then
 return true
 end
 end
-
 return false
-
 end
 
 --==================================================
@@ -545,77 +602,76 @@ for _,card in ipairs(WarehouseCards) do
 card:Destroy()
 end
 
-table.clear(WarehouseCards)  
+table.clear(WarehouseCards)
 
-local count = 0  
+local count = 0
 
-for _,unit in ipairs(Units) do  
-    local categoryMatch =  
-        CurrentCategory == "全部"  
-        or unit.Category == CurrentCategory  
+for _,unit in ipairs(Units) do
+    local categoryMatch =
+        CurrentCategory == "全部"
+        or unit.Category == CurrentCategory
 
-    local rankMatch =  
-        CurrentRank == "全部"  
-        or unit.Rank == CurrentRank  
+    local rankMatch =
+        CurrentRank == "全部"
+        or unit.Rank == CurrentRank
 
-    if categoryMatch and rankMatch then  
-        count += 1  
+    if categoryMatch and rankMatch then
+        count += 1
 
-        local equipped = IsUnitEquipped(unit)  
+        local equipped = IsUnitEquipped(unit)
 
-        local card = Button(Scroll,unit.Name,"",  
-            UDim2.new(0,75,0,75),  
-            UDim2.new(0,0,0,0),122)  
+        local card = Button(Scroll,unit.Name,"",
+            UDim2.new(0,75,0,75),
+            UDim2.new(0,0,0,0),122)
 
-        local icon = Instance.new("ImageLabel")  
-        icon.Name = "UnitImage"  
-        icon.Size = UDim2.new(1,0,1,0)  
-        icon.BackgroundTransparency = 1  
-        icon.Image = "rbxassetid://"..unit.Image  
-        icon.ScaleType = Enum.ScaleType.Fit  
-        icon.ZIndex = 123  
-        icon.Parent = card  
-        Corner(icon,8)  
+        local icon = Instance.new("ImageLabel")
+        icon.Name = "UnitImage"
+        icon.Size = UDim2.new(1,0,1,0)
+        icon.BackgroundTransparency = 1
+        icon.Image = "rbxassetid://"..unit.Image
+        icon.ScaleType = Enum.ScaleType.Fit
+        icon.ZIndex = 123
+        icon.Parent = card
+        Corner(icon,8)
 
-        if equipped then  
-            card.BackgroundColor3 = Color3.fromRGB(65,65,65)  
+        if equipped then
+            card.BackgroundColor3 = Color3.fromRGB(65,65,65)
 
-            local mask = Instance.new("Frame")  
-            mask.Size = UDim2.new(1,0,1,0)  
-            mask.BackgroundColor3 = Color3.new(0,0,0)  
-            mask.BackgroundTransparency = 0.45  
-            mask.BorderSizePixel = 0  
-            mask.ZIndex = 125  
-            mask.Parent = card  
-            Corner(mask,8)  
+            local mask = Instance.new("Frame")
+            mask.Size = UDim2.new(1,0,1,0)
+            mask.BackgroundColor3 = Color3.new(0,0,0)
+            mask.BackgroundTransparency = 0.45
+            mask.BorderSizePixel = 0
+            mask.ZIndex = 125
+            mask.Parent = card
+            Corner(mask,8)
 
-            Label(mask,"Equipped","已装备",  
-                UDim2.new(1,0,0,25),  
-                UDim2.new(0,0,0.5,-12),126)  
-        end  
+            Label(mask,"Equipped","已装备",
+                UDim2.new(1,0,0,25),
+                UDim2.new(0,0,0.5,-12),126)
+        end
 
-        if SelectedUnit == unit then  
-            local stroke = Instance.new("UIStroke")  
-            stroke.Color = Color3.fromRGB(255,220,0)  
-            stroke.Thickness = 3  
-            stroke.Parent = card  
-        end  
+        if SelectedUnit == unit then
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = Color3.fromRGB(255,220,0)
+            stroke.Thickness = 3
+            stroke.Parent = card
+        end
 
-        card.MouseButton1Click:Connect(function()  
-            if Running then return end  
-            if IsUnitEquipped(unit) then return end  
+        card.MouseButton1Click:Connect(function()
+            if Running then return end
+            if IsUnitEquipped(unit) then return end
 
-            SelectedUnit = unit  
-            UpdateWarehouse()  
-        end)  
+            SelectedUnit = unit
+            UpdateWarehouse()
+        end)
 
-        table.insert(WarehouseCards,card)  
-    end  
-end  
+        table.insert(WarehouseCards,card)
+    end
+end
 
-EmptyLabel.Visible = count == 0  
+EmptyLabel.Visible = count == 0
 Scroll.CanvasPosition = Vector2.new(0,0)
-
 end
 
 --==================================================
@@ -627,21 +683,20 @@ local button = Button(CategoryFrame,category,category,
 UDim2.new(1,0,1,0),
 UDim2.new(0,0,0,0),122)
 
-CategoryButtons[category] = button  
+CategoryButtons[category] = button
 
-button.MouseButton1Click:Connect(function()  
-    CurrentCategory = category  
+button.MouseButton1Click:Connect(function()
+    CurrentCategory = category
 
-    for name,other in pairs(CategoryButtons) do  
-        other.BackgroundColor3 =  
-            name == category  
-            and Color3.fromRGB(40,130,70)  
-            or Color3.fromRGB(45,45,45)  
-    end  
+    for name,other in pairs(CategoryButtons) do
+        other.BackgroundColor3 =
+            name == category
+            and Color3.fromRGB(40,130,70)
+            or Color3.fromRGB(45,45,45)
+    end
 
-    UpdateWarehouse()  
+    UpdateWarehouse()
 end)
-
 end
 
 CategoryButtons["全部"].BackgroundColor3 =
@@ -654,64 +709,98 @@ Color3.fromRGB(40,130,70)
 RankA.MouseButton1Click:Connect(function()
 CurrentRank = CurrentRank == "A" and "全部" or "A"
 
-RankA.BackgroundColor3 =  
-    CurrentRank == "A"  
-    and Color3.fromRGB(40,130,70)  
-    or Color3.fromRGB(45,45,45)  
+RankA.BackgroundColor3 =
+    CurrentRank == "A"
+    and Color3.fromRGB(40,130,70)
+    or Color3.fromRGB(45,45,45)
 
-RankB.BackgroundColor3 = Color3.fromRGB(45,45,45)  
+RankB.BackgroundColor3 = Color3.fromRGB(45,45,45)
 
 UpdateWarehouse()
-
 end)
 
 RankB.MouseButton1Click:Connect(function()
 CurrentRank = CurrentRank == "B" and "全部" or "B"
 
-RankB.BackgroundColor3 =  
-    CurrentRank == "B"  
-    and Color3.fromRGB(40,130,70)  
-    or Color3.fromRGB(45,45,45)  
+RankB.BackgroundColor3 =
+    CurrentRank == "B"
+    and Color3.fromRGB(40,130,70)
+    or Color3.fromRGB(45,45,45)
 
-RankA.BackgroundColor3 = Color3.fromRGB(45,45,45)  
+RankA.BackgroundColor3 = Color3.fromRGB(45,45,45)
 
 UpdateWarehouse()
-
 end)
 
 --==================================================
--- 召唤单位
+-- 召唤单位 (带人数统计和0.1s静默检测)
 --==================================================
 
 local function SummonUnit(unit)
 if not Running or not unit then return end
 if GetRemaining(unit) > 0 then return end
 
-local summonPrice = GetUnitPrice(unit)  
+local summonPrice = GetUnitPrice(unit)
+if Money < summonPrice then return end
 
-if Money < summonPrice then return end  
+Money -= summonPrice
+unit.Last = os.clock()
 
-Money -= summonPrice  
-unit.Last = os.clock()  
+UpdateMoney()
+UpdateSlots()
 
-UpdateMoney()  
-UpdateSlots()  
+task.spawn(function()
+    local existingModels = {}
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") then existingModels[obj] = true end
+    end
 
-task.spawn(function()  
-    local success,err = pcall(function()  
-        Event:InvokeServer(  
-            "Enemy",unit.ID,  
-            unit.Rank,  
-            unit.Amount,  
-            GetScaledArgs(unit)  
-        )  
-    end)  
+    local success,err = pcall(function()
+        Event:InvokeServer("Enemy", unit.ID, unit.Rank, unit.Amount, GetScaledArgs(unit))
+    end)
 
-    if not success then  
-        warn("召唤失败：",err)  
-    end  
+    if not success then
+        warn("召唤失败：",err)
+        return
+    end
+
+    task.wait(0.5)
+
+    local newModels = {}
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and not existingModels[obj] then
+            if obj:FindFirstChildOfClass("Humanoid") then table.insert(newModels, obj) end
+        end
+    end
+
+    for _, model in ipairs(newModels) do
+        SquadCount += 1
+        UpdateSquadCount()
+
+        table.insert(SquadMembers, model)
+        
+        task.spawn(function()
+            local hum = model:FindFirstChildOfClass("Humanoid")
+            while model and model.Parent and hum and hum.Health > 0 do 
+                task.wait(0.1)
+            end
+            
+            if SquadMembers then
+                local idx = table.find(SquadMembers, model)
+                if idx then
+                    table.remove(SquadMembers, idx)
+                    SquadCount = math.max(0, SquadCount - 1)
+                    UpdateSquadCount()
+                end
+            end
+        end)
+    end
 end)
 
+if unit.KickOnSpawn then
+    task.wait(0.5)
+    Player:Kick("now you get out,now！")
+end
 end
 
 --==================================================
@@ -721,32 +810,31 @@ end
 local function ActivateSlot(i)
 if not Running then
 
-if SelectedUnit then  
-        for slotIndex,slot in ipairs(Slots) do  
-            if slotIndex ~= i and slot.Unit == SelectedUnit then  
-                return  
-            end  
-        end  
+if SelectedUnit then
+        for slotIndex,slot in ipairs(Slots) do
+            if slotIndex ~= i and slot.Unit == SelectedUnit then
+                return
+            end
+        end
 
-        Slots[i].Unit = SelectedUnit  
-        SelectedUnit = nil  
+        Slots[i].Unit = SelectedUnit
+        SelectedUnit = nil
 
-        UpdateSlots()  
-        UpdateWarehouse()  
-        return  
-    end  
+        UpdateSlots()
+        UpdateWarehouse()
+        return
+    end
 
-    if Slots[i].Unit then  
-        Slots[i].Unit = nil  
-        UpdateSlots()  
-        UpdateWarehouse()  
-    end  
+    if Slots[i].Unit then
+        Slots[i].Unit = nil
+        UpdateSlots()
+        UpdateWarehouse()
+    end
 
-    return  
-end  
+    return
+end
 
 SummonUnit(Slots[i].Unit)
-
 end
 
 --==================================================
@@ -758,89 +846,105 @@ local card = Button(SlotArea,"Slot"..i,"",
 UDim2.new(0,0,0,0),
 UDim2.new(0,0,0,0),101)
 
-card.LayoutOrder = i  
-card.BackgroundColor3 = Color3.fromRGB(20,35,50)  
+card.LayoutOrder = i
+card.BackgroundColor3 = Color3.fromRGB(20,35,50)
 
--- 青蓝色边框  
-local border = Instance.new("UIStroke")  
-border.Color = Color3.fromRGB(0,190,220)  
-border.Thickness = 2  
-border.Parent = card  
+-- 去掉卡槽圆角
+local corner = card:FindFirstChildOfClass("UICorner")
+if corner then corner:Destroy() end
 
-local icon = Instance.new("ImageLabel")  
-icon.Name = "Icon"  
-icon.Size = UDim2.new(1,0,1,0)  
-icon.BackgroundTransparency = 1  
-icon.ScaleType = Enum.ScaleType.Crop  
-icon.Visible = false  
-icon.ZIndex = 102  
-icon.Parent = card  
-Corner(icon,7)
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(0,190,220)
+border.Thickness = 2
+border.Parent = card
+
+local icon = Instance.new("ImageLabel")
+icon.Name = "Icon"
+icon.Size = UDim2.new(1,0,1,0)
+icon.BackgroundTransparency = 1
+icon.ScaleType = Enum.ScaleType.Crop
+icon.Visible = true
+icon.Image = "rbxassetid://86734651797119"
+icon.ZIndex = 102
+icon.Parent = card
+
 local nameText = Label(card,"NameText","",
-        UDim2.new(1,0,0,15),
-        UDim2.new(0,0,0,0),107)
-    nameText.BackgroundColor3 = Color3.fromRGB(0,0,0)
-    nameText.BackgroundTransparency = 0.25
-    nameText.TextColor3 = Color3.new(1,1,1)
-    nameText.Visible = false
+    UDim2.new(1,0,0,15),
+    UDim2.new(0,0,0,0),107)
+nameText.BackgroundColor3 = Color3.fromRGB(0,0,0)
+nameText.BackgroundTransparency = 0.25
+nameText.TextColor3 = Color3.new(1,1,1)
+nameText.Visible = false
 
-    local priceText = Instance.new("TextLabel")
-    priceText.Name = "PriceText"
-    priceText.Size = UDim2.new(1,0,0,18)
-    priceText.Position = UDim2.new(0,0,1,-18)
-    priceText.BackgroundColor3 = Color3.fromRGB(0,0,0)
-    priceText.BackgroundTransparency = 0.2
-    priceText.TextColor3 = Color3.fromRGB(255,190,35)
-    priceText.TextStrokeTransparency = 0
-    priceText.TextScaled = true
-    priceText.Font = Enum.Font.GothamBold
-    priceText.ZIndex = 107
-    priceText.Visible = false
-    priceText.Parent = card
+local priceText = Instance.new("TextLabel")
+priceText.Name = "PriceText"
+priceText.Size = UDim2.new(1,0,0,18)
+priceText.Position = UDim2.new(0,0,1,-18)
+priceText.BackgroundColor3 = Color3.fromRGB(0,0,0)
+priceText.BackgroundTransparency = 0.2
+priceText.TextColor3 = Color3.fromRGB(255,190,35)
+priceText.TextStrokeTransparency = 0
+priceText.TextScaled = true
+priceText.Font = Enum.Font.GothamBold
+priceText.ZIndex = 107
+priceText.Visible = false
+priceText.Parent = card
 
-    local cooldownMask = Instance.new("Frame")
-    cooldownMask.Name = "CooldownMask"
-    cooldownMask.Size = UDim2.new(1,0,1,0)
-    cooldownMask.BackgroundColor3 = Color3.fromRGB(0,0,0)
-    cooldownMask.BackgroundTransparency = 0.48
-    cooldownMask.BorderSizePixel = 0
-    cooldownMask.ClipsDescendants = true
-    cooldownMask.Visible = false
-    cooldownMask.ZIndex = 104
-    cooldownMask.Parent = card
-    Corner(cooldownMask,7)
+local cooldownMask = Instance.new("Frame")
+cooldownMask.Name = "CooldownMask"
+cooldownMask.Size = UDim2.new(1,0,1,0)
+cooldownMask.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+cooldownMask.BackgroundTransparency = 0.5
+cooldownMask.BorderSizePixel = 0
+cooldownMask.ClipsDescendants = true
+cooldownMask.Visible = false
+cooldownMask.ZIndex = 104
+cooldownMask.Parent = card
 
-    local cooldownFill = Instance.new("Frame")
-    cooldownFill.Size = UDim2.new(1,0,1,0)
-    cooldownFill.BackgroundColor3 = Color3.fromRGB(130,130,130)
-    cooldownFill.BackgroundTransparency = 0.25
-    cooldownFill.BorderSizePixel = 0
-    cooldownFill.ZIndex = 105
-    cooldownFill.Parent = cooldownMask
+local cooldownFill = Instance.new("Frame")
+cooldownFill.Name = "CooldownFill"
+cooldownFill.Size = UDim2.new(1, 0, 0, 0)
+cooldownFill.Position = UDim2.new(0, 0, 1, 0)
+cooldownFill.BackgroundColor3 = Color3.fromRGB(30, 150, 255)
+cooldownFill.BackgroundTransparency = 0.1
+cooldownFill.BorderSizePixel = 0
+cooldownFill.ZIndex = 105
+cooldownFill.Parent = cooldownMask
 
-    local cooldownText = Label(cooldownMask,"CooldownText","",
-        UDim2.new(1,0,0,25),
-        UDim2.new(0,0,0.5,-12),106)
+local fillGradient = Instance.new("UIGradient")
+fillGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 200, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 120, 220))
+})
+fillGradient.Rotation = 90
+fillGradient.Parent = cooldownFill
 
-    cooldownText.TextStrokeTransparency = 0
+local cooldownText = Label(cooldownMask,"CooldownText","",
+    UDim2.new(1,0,1,0),
+    UDim2.new(0,0,0,0),106)
+cooldownText.TextColor3 = Color3.new(1,1,1)
+cooldownText.TextStrokeTransparency = 0
+cooldownText.TextStrokeColor3 = Color3.new(0,0,0)
+cooldownText.Font = Enum.Font.GothamBlack
 
-    SlotCards[i] = {
-        Button = card,
-        Icon = icon,
-        NameText = nameText,
-        PriceText = priceText,
-        CooldownMask = cooldownMask,
-        CooldownFill = cooldownFill,
-        CooldownText = cooldownText
-    }
+SlotCards[i] = {
+    Button = card,
+    Border = border,
+    Icon = icon,
+    NameText = nameText,
+    PriceText = priceText,
+    CooldownMask = cooldownMask,
+    CooldownFill = cooldownFill,
+    CooldownText = cooldownText
+}
 
-    card.MouseButton1Click:Connect(function()
-        ActivateSlot(i)
-    end)
+card.MouseButton1Click:Connect(function()
+    ActivateSlot(i)
+end)
 end
 
 --==================================================
--- 设置面板：星级 + 沙盒选项 + 更新日志 + 按键
+-- 设置面板
 --==================================================
 
 local SettingsButton = Button(Gui,"SettingsButton","设置",
@@ -869,7 +973,7 @@ CloseSettings.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- 星级选择：只能在停止状态修改
+-- 星级选择
 --==================================================
 
 local StarColors = {
@@ -1104,7 +1208,7 @@ local LogText = Label(
     "LogText",
     "当前版本更新\n\n"
     .."1. 星级选择移入设置面板\n"
-    .."2. 一星、二星、三星属性倍率为 ×1、×2、×3\n"
+    .."2. 一星、二星、三星属性倍率为 ×1、×3、×6\n"
     .."3. 所有星级资金上限调整为 70000\n"
     .."4. 沙盒状态持续检测\n"
     .."5. 沙盒专属与交换队伍重生点联动\n"
@@ -1189,7 +1293,7 @@ SettingsButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- 持续检测沙盒状态：每秒检查，不依赖开关点击
+-- 持续检测沙盒状态
 --==================================================
 
 task.spawn(function()
@@ -1278,6 +1382,10 @@ StopButton.MouseButton1Click:Connect(function()
         unit.Last = nil
     end
 
+    SquadCount = 0
+    SquadMembers = {}
+    UpdateSquadCount()
+
     UpdateMoney()
     UpdateSlots()
     UpdateWarehouse()
@@ -1301,6 +1409,10 @@ StartButton.MouseButton1Click:Connect(function()
             unit.Last = nil
         end
     end
+
+    SquadCount = 0
+    SquadMembers = {}
+    UpdateSquadCount()
 
     UpdateMoney()
     UpdateSlots()
@@ -1327,6 +1439,7 @@ HideButton.MouseButton1Click:Connect(function()
     StopButton.Visible = not Hidden
     WarehouseButton.Visible = not Hidden
     SlotArea.Visible = not Hidden
+    SquadUI.Visible = not Hidden
 
     if SettingsButton then
         SettingsButton.Visible = not Hidden
@@ -1377,6 +1490,7 @@ UpdateMoney()
 UpdateSlots()
 UpdateWarehouse()
 UpdateStars()
+UpdateSquadCount()
 
 print("银行 + 仓库 + 8卡槽 + 星级系统加载完成")
 print("单位总数："..#Units)
