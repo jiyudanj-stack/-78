@@ -8,7 +8,63 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
+local pg = Player:WaitForChild("PlayerGui")
 local Event = ReplicatedStorage.Events.RemoteFunction.SandboxSpawn
+
+-- 引入 GameValues
+local GameValues = require(game:GetService("ReplicatedStorage").Modules.GameValues)
+
+-- 自动检测函数
+local function isInGame() return GameValues.InStage == true end
+local function isSandbox() return GameValues.IsSandbox == true end
+
+--==================================================
+-- 沙盒菜单隐藏逻辑
+--==================================================
+local bs = pg:FindFirstChild("BattleScreen")
+local SandboxMenuBackup = nil
+
+local function killSandboxMenuButton()
+    if not isInGame() then return false end
+    if not bs or not bs.Parent then bs = pg:FindFirstChild("BattleScreen") end
+    if not bs then return false end
+    
+    local menu = bs:FindFirstChild("Menu")
+    if menu then
+        SandboxMenuBackup = { clone = menu:Clone(), parent = menu.Parent }
+        menu:Destroy()
+    end
+    local sm = bs:FindFirstChild("SpawnMenu")
+    if sm and sm:IsA("GuiObject") then sm.Visible = false end
+    return true
+end
+
+local function restoreSandboxMenuButton()
+    local b = SandboxMenuBackup
+    if b and b.clone and b.parent and b.parent.Parent then
+        b.clone.Parent = b.parent
+        SandboxMenuBackup = nil
+        return true
+    end
+    return false
+end
+
+killSandboxMenuButton()
+
+task.spawn(function()
+    while task.wait(0.3) do
+        if not bs or not bs.Parent then bs = pg:FindFirstChild("BattleScreen") end
+        if bs then
+            if isInGame() then
+                if bs:FindFirstChild("Menu") then killSandboxMenuButton() end
+                local sm = bs:FindFirstChild("SpawnMenu")
+                if sm and sm:IsA("GuiObject") and sm.Visible then sm.Visible = false end
+            elseif SandboxMenuBackup then
+                restoreSandboxMenuButton()
+            end
+        end
+    end
+end)
 
 local IsPC = UserInputService.KeyboardEnabled
 and not UserInputService.TouchEnabled
@@ -21,7 +77,7 @@ local Money = 600
 local Level = 0
 local MaxMoney = 70000
 local MaxLevel = 9
-local Running = true
+local Running = false 
 
 local UpgradeCosts = {
 440,880,1320,1760,2200,
@@ -306,16 +362,8 @@ end
 end
 
 --==================================================
--- 主按钮
+-- 主按钮 (位置已统一调整到右上角)
 --==================================================
-
-local StartButton = Button(Gui,"Start","开始",
-UDim2.new(0,85,0,38),
-UDim2.new(1,-190,0,45))
-
-local StopButton = Button(Gui,"Stop","停止",
-UDim2.new(0,85,0,38),
-UDim2.new(1,-95,0,45))
 
 local WarehouseButton = Button(Gui,"WarehouseButton","仓库",
 UDim2.new(0,85,0,38),
@@ -948,8 +996,8 @@ end
 --==================================================
 
 local SettingsButton = Button(Gui,"SettingsButton","设置",
-    UDim2.new(0,85,0,35),
-    UDim2.new(1,-185,0,90),1000)
+    UDim2.new(0,85,0,38),
+    UDim2.new(1,-95,0,45),1000) -- <--- 设置按钮位置向上提
 
 local SettingsPanel = Instance.new("Frame")
 SettingsPanel.Name = "SettingsPanel"
@@ -1207,12 +1255,10 @@ local LogText = Label(
     UpdateLogFrame,
     "LogText",
     "当前版本更新\n\n"
-    .."1. 星级选择移入设置面板\n"
-    .."2. 一星、二星、三星属性倍率为 ×1、×3、×6\n"
-    .."3. 所有星级资金上限调整为 70000\n"
-    .."4. ？\n"
-    .."5. 改ui以及加队伍数量\n"
-    .."6. 加5章卡樯",
+    .."1. 加入 isInGame() 自动检测\n"
+    .."2. 移除开始/停止按钮\n"
+    .."3. 队伍人数实时检测\n"
+    .."4. 星级属性倍率为 ×1、×3、×6",
     UDim2.new(1,-20,1,-50),
     UDim2.new(0,10,0,42),
     401
@@ -1368,56 +1414,55 @@ UpgradeButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- 停止
+-- 自动检测 inGame 代替开始/停止
 --==================================================
 
-StopButton.MouseButton1Click:Connect(function()
-    Running = false
-    Level = 0
-    Money = 600
-    MaxMoney = 70000
-    SelectedUnit = nil
-
-    for _,unit in ipairs(Units) do
-        unit.Last = nil
-    end
-
-    SquadCount = 0
-    SquadMembers = {}
-    UpdateSquadCount()
-
-    UpdateMoney()
-    UpdateSlots()
-    UpdateWarehouse()
-    UpdateStars()
-end)
-
---==================================================
--- 开始
---==================================================
-
-StartButton.MouseButton1Click:Connect(function()
-    if Running then return end
-
-    Running = true
-    SelectedUnit = nil
-
-    for _,unit in ipairs(Units) do
-        if unit.Name == "粉碎机" then
-            unit.Last = os.clock()
-        else
-            unit.Last = nil
+task.spawn(function()
+    while Gui.Parent do
+        local success, inGame = pcall(isInGame)
+        
+        if success then
+            if Running ~= inGame then
+                Running = inGame
+                
+                if Running then
+                    -- 进入战斗 (相当于原先的开始)
+                    SelectedUnit = nil
+                    for _,unit in ipairs(Units) do
+                        if unit.Name == "粉碎机" then
+                            unit.Last = os.clock()
+                        else
+                            unit.Last = nil
+                        end
+                    end
+                    
+                    SquadCount = 0
+                    SquadMembers = {}
+                    UpdateSquadCount()
+                else
+                    -- 退出战斗 (相当于原先的停止)
+                    Level = 0
+                    Money = 600
+                    MaxMoney = 70000
+                    SelectedUnit = nil
+                    for _,unit in ipairs(Units) do
+                        unit.Last = nil
+                    end
+                    
+                    SquadCount = 0
+                    SquadMembers = {}
+                    UpdateSquadCount()
+                end
+                
+                UpdateMoney()
+                UpdateSlots()
+                UpdateWarehouse()
+                UpdateStars()
+            end
         end
+        
+        task.wait(0.5) -- 每 0.5 秒检测一次
     end
-
-    SquadCount = 0
-    SquadMembers = {}
-    UpdateSquadCount()
-
-    UpdateMoney()
-    UpdateSlots()
-    UpdateWarehouse()
-    UpdateStars()
 end)
 
 --==================================================
@@ -1427,16 +1472,14 @@ end)
 local Hidden = false
 
 local HideButton = Button(Gui,"HideButton","隐藏",
-    UDim2.new(0,85,0,35),
-    UDim2.new(1,-95,0,135),1000000)
+    UDim2.new(0,85,0,38),
+    UDim2.new(1,-95,0,135),1000000) -- <--- 隐藏按钮位置调整
 HideButton.ZIndex = 1000000
 
 HideButton.MouseButton1Click:Connect(function()
     Hidden = not Hidden
 
     Bank.Visible = not Hidden
-    StartButton.Visible = not Hidden
-    StopButton.Visible = not Hidden
     WarehouseButton.Visible = not Hidden
     SlotArea.Visible = not Hidden
     SquadUI.Visible = not Hidden
