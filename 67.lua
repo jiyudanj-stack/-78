@@ -197,7 +197,7 @@ local Units = {
 {Name="埃德蒙",ID=148,Rank="B",Amount=4,Price=6000,Cooldown=180,Image=91204855646428,Category="僵尸",Args={Health=2000,Damage=120}},
 {Name="士官",ID=137,Rank="B",Amount=5,Price=10000,Cooldown=800,Image=120579122629718,Category="僵尸",Args={Health=5000,Damage=40}},
 {Name="Gamek1D",ID=143,Rank="B",Amount=5,Price=8000,Cooldown=900,Image=100259324607587,Category="僵尸",Args={Health=4000,Damage=100}},
-{Name="死亡者",ID=999,Rank="B",Amount=1,Price=70000,Cooldown=math.huge,Image=134478473605813,Category="僵尸",KickOnSpawn=true,Args={Health=1,Damage=0}},
+{Name="死亡者",ID=149,Rank="B",Amount=2,Price=70000,Cooldown=math.huge,Image=134478473605813,Category="僵尸",KickOnSpawn=true,Args={Health=60000,Damage=600}},
 
 -- 天使
 {Name="诺曼",ID=104,Rank="B",Amount=2,Price=2000,Cooldown=15,Image=76163313488934,Category="天使",Args={Health=650,Damage=80}},
@@ -454,7 +454,6 @@ if unit then
 end
 
 end
-
 --==================================================
 -- 仓库界面
 --==================================================
@@ -559,6 +558,7 @@ Dragging = false
 DragInput = nil
 end
 end)
+
 --==================================================
 -- 仓库列表
 --==================================================
@@ -997,7 +997,7 @@ end
 
 local SettingsButton = Button(Gui,"SettingsButton","设置",
     UDim2.new(0,85,0,38),
-    UDim2.new(1,-95,0,45),1000) -- <--- 设置按钮位置向上提
+    UDim2.new(1,-95,0,45),1000)
 
 local SettingsPanel = Instance.new("Frame")
 SettingsPanel.Name = "SettingsPanel"
@@ -1473,7 +1473,7 @@ local Hidden = false
 
 local HideButton = Button(Gui,"HideButton","隐藏",
     UDim2.new(0,85,0,38),
-    UDim2.new(1,-95,0,135),1000000) -- <--- 隐藏按钮位置调整
+    UDim2.new(1,-95,0,135),1000000)
 HideButton.ZIndex = 1000000
 
 HideButton.MouseButton1Click:Connect(function()
