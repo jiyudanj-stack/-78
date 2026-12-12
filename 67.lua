@@ -9,14 +9,25 @@ local UserInputService = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
 local pg = Player:WaitForChild("PlayerGui")
-local Event = ReplicatedStorage.Events.RemoteFunction.SandboxSpawn
 
--- 引入 GameValues
-local GameValues = require(game:GetService("ReplicatedStorage").Modules.GameValues)
+-- 安全获取 Event
+local Event
+pcall(function()
+    Event = ReplicatedStorage.Events.RemoteFunction.SandboxSpawn
+end)
 
--- 自动检测函数
-local function isInGame() return GameValues.InStage == true end
-local function isSandbox() return GameValues.IsSandbox == true end
+-- 安全获取 GameValues
+local GameValues = {}
+pcall(function()
+    GameValues = require(game:GetService("ReplicatedStorage").Modules.GameValues)
+end)
+
+local function isInGame() 
+    return GameValues and GameValues.InStage == true 
+end
+local function isSandbox() 
+    return GameValues and GameValues.IsSandbox == true 
+end
 
 --==================================================
 -- 沙盒菜单隐藏逻辑
@@ -52,7 +63,7 @@ end
 killSandboxMenuButton()
 
 task.spawn(function()
-    while task.wait(0.3) do
+    while pg and pg.Parent do
         if not bs or not bs.Parent then bs = pg:FindFirstChild("BattleScreen") end
         if bs then
             if isInGame() then
@@ -63,11 +74,11 @@ task.spawn(function()
                 restoreSandboxMenuButton()
             end
         end
+        task.wait(0.3)
     end
 end)
 
-local IsPC = UserInputService.KeyboardEnabled
-and not UserInputService.TouchEnabled
+local IsPC = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 
 --==================================================
 -- 银行数据
@@ -197,7 +208,7 @@ local Units = {
 {Name="埃德蒙",ID=148,Rank="B",Amount=4,Price=6000,Cooldown=180,Image=91204855646428,Category="僵尸",Args={Health=2000,Damage=120}},
 {Name="士官",ID=137,Rank="B",Amount=5,Price=10000,Cooldown=800,Image=120579122629718,Category="僵尸",Args={Health=5000,Damage=40}},
 {Name="Gamek1D",ID=143,Rank="B",Amount=5,Price=8000,Cooldown=900,Image=100259324607587,Category="僵尸",Args={Health=4000,Damage=100}},
-{Name="死亡者",ID=149,Rank="B",Amount=2,Price=70000,Cooldown=math.huge,Image=134478473605813,Category="僵尸",KickOnSpawn=true,Args={Health=60000,Damage=600}},
+{Name="死亡者",ID=149,Rank="B",Amount=2,Price=70000,Cooldown=math.huge,Image=134478473605813,Category="僵尸",Args={Health=60000,Damage=600}},
 
 -- 天使
 {Name="诺曼",ID=104,Rank="B",Amount=2,Price=2000,Cooldown=15,Image=76163313488934,Category="天使",Args={Health=650,Damage=80}},
@@ -208,6 +219,15 @@ local Units = {
 {Name="维京人",ID=104,Rank="A",Amount=4,Price=2000,Cooldown=15,Image=132758376686081,Category="天使",Args={Health=200,Damage=50}},
 {Name="双幽灵行者",ID=134,Rank="B",Amount=4,Price=300,Cooldown=32,Image=106644788903002,Category="天使",Args={Health=50,Damage=111}},
 {Name="阿尔杰农",ID=141,Rank="B",Amount=4,Price=333,Cooldown=28,Image=70483559714743,Category="天使",Args={Health=111,Damage=111}},
+{Name="风之力",ID=99,Rank="A",Amount=5.5,Price=300,Cooldown=9,Image=89191283969974,Category="天使",Args={Health=60,Damage=15}},
+{Name="飞行",ID=100,Rank="A",Amount=5.5,Price=600,Cooldown=7,Image=93817023702830,Category="天使",Args={Health=40,Damage=10}},
+{Name="骑士",ID=101,Rank="A",Amount=5.5,Price=800,Cooldown=19,Image=119413282549790,Category="天使",Args={Health=120,Damage=100}},
+{Name="空中笨蛋",ID=102,Rank="A",Amount=5.5,Price=600,Cooldown=38,Image=111144189385725,Category="天使",Args={Health=60,Damage=15}},
+{Name="怒火",ID=112,Rank="A",Amount=5.5,Price=300,Cooldown=12,Image=118459459202392,Category="天使",Args={Health=70,Damage=30}},
+{Name="格斗高手",ID=113,Rank="A",Amount=5.5,Price=1000,Cooldown=33,Image=92441964055276,Category="天使",Args={Health=60,Damage=10}},
+{Name="歌手",ID=114,Rank="A",Amount=5.5,Price=2000,Cooldown=60,Image=71997060930862,Category="天使",Args={Health=30,Damage=0}},
+{Name="判断",ID=115,Rank="A",Amount=5.5,Price=600,Cooldown=35,Image=88870050708549,Category="天使",Args={Health=300,Damage=60}},
+{Name="灯标",ID=119,Rank="A",Amount=5.5,Price=600,Cooldown=47,Image=140312283548461,Category="天使",Args={Health=150,Damage=0}},
 
 -- 死亡
 {Name="McBlast",ID=116,Rank="B",Amount=4,Price=300,Cooldown=30,Image=83665706736688,Category="死亡",Args={Health=60,Damage=20}},
@@ -234,7 +254,6 @@ local Units = {
 {Name="地狱火",ID=40,Rank="B",Amount=4,Price=12000,Cooldown=500,Image=95516325060350,Category="地狱",Args={Health=6000,Damage=20}},
 {Name="雇佣兵",ID=32,Rank="B",Amount=5,Price=300,Cooldown=10,Image=121186955802358,Category="地狱",Args={Health=60,Damage=6}},
 {Name="瓶装",ID=88,Rank="B",Amount=8,Price=600,Cooldown=15,Image=109161080608846,Category="地狱",Args={Health=80,Damage=15}}
-
 }
 
 --==================================================
@@ -362,7 +381,7 @@ end
 end
 
 --==================================================
--- 主按钮 (位置已统一调整到右上角)
+-- 主按钮
 --==================================================
 
 local WarehouseButton = Button(Gui,"WarehouseButton","仓库",
@@ -421,7 +440,6 @@ if unit then
         if remaining > 0 then
             data.CooldownMask.Visible = true
             
-            -- 蓝色进度条充能逻辑
             local progress = math.clamp(1 - (remaining / unit.Cooldown), 0, 1)
             data.CooldownFill.Size = UDim2.new(1, 0, progress, 0)
             data.CooldownFill.Position = UDim2.new(0, 0, 1 - progress, 0)
@@ -432,7 +450,6 @@ if unit then
             data.CooldownMask.Visible = false
         end
         
-        -- 钱够且运行时，边框亮青色
         if Running and Money >= GetUnitPrice(unit) then
             data.Border.Color = Color3.fromRGB(0, 190, 220)
             data.Border.Thickness = 2
@@ -844,11 +861,6 @@ task.spawn(function()
         end)
     end
 end)
-
-if unit.KickOnSpawn then
-    task.wait(0.5)
-    Player:Kick("now you get out,now！")
-end
 end
 
 --==================================================
@@ -1426,7 +1438,7 @@ task.spawn(function()
                 Running = inGame
                 
                 if Running then
-                    -- 进入战斗 (相当于原先的开始)
+                    -- 进入战斗
                     SelectedUnit = nil
                     for _,unit in ipairs(Units) do
                         if unit.Name == "粉碎机" then
@@ -1440,7 +1452,7 @@ task.spawn(function()
                     SquadMembers = {}
                     UpdateSquadCount()
                 else
-                    -- 退出战斗 (相当于原先的停止)
+                    -- 退出战斗
                     Level = 0
                     Money = 600
                     MaxMoney = 70000
@@ -1461,7 +1473,7 @@ task.spawn(function()
             end
         end
         
-        task.wait(0.5) -- 每 0.5 秒检测一次
+        task.wait(0.5)
     end
 end)
 
