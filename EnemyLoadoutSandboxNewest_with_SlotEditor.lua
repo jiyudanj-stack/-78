@@ -18,6 +18,7 @@
 	SANDBOX MODE (DEFAULT_SANDBOX = false by default): true = bank maxed + cash always full.
 	STARS: read from BattleScreen.StageName.Stars (Star3 > Star2 > Star1), falls back to config Stars.
 	TICK: change TICK_SCALE (lower = faster income).
+     by https://discord.gg/DqYuxJbMq discord serve owner
 ]]
 
 local Players = game:GetService("Players")
